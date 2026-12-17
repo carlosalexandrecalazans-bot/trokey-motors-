@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trokey Motors | Painel de Rastreamento &amp; Origens - VMais</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <style>
+    :root {
+      --bg: #f6f2eb;
+      --card: #fdfbf7;
+      --header: #261911;
+      --accent: #b8893b;
+      --accent-light: #efe5d3;
+      --text: #2c221b;
+      --muted: #7a6d62;
+      --border: #e6dfd3;
+      --hot-bg: #fde2df;
+      --hot-text: #b4362a;
+      --ok-bg: #dff2e6;
+      --ok-text: #1f6e3d;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+    header {
+      background: var(--header); color: #fff; padding: 14px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 18px; font-weight: 600; }
+    header h1 span { color: #d6a85a; font-size: 13px; font-weight: 400; margin-left: 8px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #cbbba8; }
+    .btn {
+      background: #3a291e; color: #fff; border: 1px solid #574031;
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .btn:hover { background: #4d3729; }
+    .container { max-width: 1260px; margin: 22px auto; padding: 0 20px; }
+
+    /* Filtros de Período */
+    .period-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .period-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    .period-btn.active { background: var(--header); color: #fff; border-color: var(--header); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+    .kpi-val.danger { color: var(--hot-text); }
+    .kpi-val.success { color: var(--ok-text); }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+
+    /* Quebras Proporcionais */
+    .breakdown-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .panel-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .panel-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .bar-row {
+      display: grid; grid-template-columns: 145px 1fr 34px; align-items: center;
+      gap: 10px; margin-bottom: 9px; font-size: 13px;
+    }
+    .bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { background: var(--accent-light); height: 8px; border-radius: 99px; overflow: hidden; }
+    .bar-fill { background: var(--accent); height: 100%; border-radius: 99px; }
+    .bar-count { text-align: right; font-weight: 600; font-size: 12px; }
+
+    /* Busca e Filtros */
+    .filter-bar {
+      display: grid; grid-template-columns: 1fr 190px 190px; gap: 10px; margin-bottom: 14px;
+    }
+    .filter-bar input, .filter-bar select {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px; font-size: 13px; color: var(--text);
+    }
+
+    /* Lista de Leads */
+    .lead-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; margin-bottom: 10px;
+    }
+    .lead-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 8px; flex-wrap: wrap; }
+    .lead-name { font-weight: 700; font-size: 15px; }
+    .lead-phone { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+    .badge-channel { background: var(--accent-light); color: #6e4e19; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-hot { background: var(--hot-bg); color: var(--hot-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .lead-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .lead-detail { font-size: 13px; color: #3d3128; }
+    #login { max-width: 360px; margin: 90px auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    #login h2 { font-size: 16px; margin-bottom: 12px; }
+    #login input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 10px; }
+    #login .btn { width: 100%; padding: 10px; }
+    #loginErr { color: var(--hot-text); font-size: 12px; margin-top: 8px; min-height: 14px; }
+    #app { display: none; }
+    @media (max-width: 720px) { .filter-bar { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="login">
+    <h2>Trokey Motors · Acesso ao painel</h2>
+    <input type="password" id="chaveInput" placeholder="Senha de acesso" onkeydown="if(event.key==='Enter')entrar()" />
+    <button class="btn" onclick="entrar()">Entrar</button>
+    <div id="loginErr"></div>
+  </div>
+  <div id="app">
+  <header>
+    <h1>Trokey Motors <span>Rastreamento de Origens & Funil CRM · VMais</span></h1>
+    <div class="header-actions">
+      <span id="lastUpdate">Atualizando...</span>
+      <button class="btn" onclick="loadLeads()">Atualizar</button>
+      <button class="btn" onclick="sair()">Sair</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="period-tabs">
+      <button class="period-btn" data-days="1" onclick="setPeriod(1, this)">Hoje</button>
+      <button class="period-btn active" data-days="7" onclick="setPeriod(7, this)">7 dias</button>
+      <button class="period-btn" data-days="30" onclick="setPeriod(30, this)">30 dias</button>
+      <button class="period-btn" data-days="0" onclick="setPeriod(0, this)">Tudo</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-label">Conversões no site</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiForms">0</div><div class="kpi-label">Formulários enviados</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiWhats">0</div><div class="kpi-label">Cliques WhatsApp</div></div>
+      <div class="kpi-card"><div class="kpi-val success" id="kpiCrm">0</div><div class="kpi-label">Integrados Revenda Mais</div></div>
+      <div class="kpi-card"><div class="kpi-val danger" id="kpiLost">0</div><div class="kpi-label">Divergência / Pendentes CRM</div></div>
+      <div class="kpi-card"><div class="kpi-val success" id="kpiSales">0</div><div class="kpi-label">Vendas concluídas</div></div>
+    </div>
+
+    <div class="breakdown-grid">
+      <div class="panel-box"><div class="panel-title">Canal de Origem</div><div id="chartChannel"></div></div>
+      <div class="panel-box"><div class="panel-title">Etapa no Funil</div><div id="chartStage"></div></div>
+      <div class="panel-box"><div class="panel-title">Tipo de Conversão</div><div id="chartType"></div></div>
+      <div class="panel-box"><div class="panel-title">Campanha (UTM Campaign)</div><div id="chartCampaign"></div></div>
+      <div class="panel-box"><div class="panel-title">Palavra-Chave (UTM Term)</div><div id="chartTerm"></div></div>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="Buscar por nome, telefone, veículo ou código TK-..." oninput="renderList()" />
+      <select id="channelFilter" onchange="renderList()"><option value="">Todo canal</option></select>
+      <select id="stageFilter" onchange="renderList()"><option value="">Toda etapa</option></select>
+    </div>
+
+    <div id="leadsList"></div>
+  </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://tishvpoxekxocyzdiaja.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_HLxjLEt9tWD_9VJeWBzdCg_7mNxU9A3";
+    const CHAVE_KEY = "vmais_trokey_painel_chave";
+
+    let allLeads = [];
+    let currentDays = 7;
+
+    function esc(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function entrar() {
+      const k = document.getElementById("chaveInput").value.trim();
+      if (!k) return;
+      sessionStorage.setItem(CHAVE_KEY, k);
+      const ok = await loadLeads();
+      if (!ok) sessionStorage.removeItem(CHAVE_KEY);
+    }
+
+    function sair() {
+      sessionStorage.removeItem(CHAVE_KEY);
+      location.reload();
+    }
+
+    function setPeriod(days, btn) {
+      currentDays = days;
+      document.querySelectorAll(".period-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadLeads();
+    }
+
+    async function loadLeads() {
+      const chave = sessionStorage.getItem(CHAVE_KEY);
+      if (!chave) return false;
+      let json;
+      try {
+        const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/trokey_painel_leads", {
+          method: "POST",
+          headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_chave: chave, p_dias: currentDays })
+        });
+        json = await r.json();
+      } catch (e) {
+        document.getElementById("loginErr").textContent = "Falha de conexão. Tente novamente.";
+        return false;
+      }
+      if (!json || json.erro || !Array.isArray(json.leads)) {
+        document.getElementById("loginErr").textContent = "Senha inválida.";
+        return false;
+      }
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      allLeads = json.leads;
+      document.getElementById("lastUpdate").textContent =
+        "Atualizado " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      updateDashboard();
+      return true;
+    }
+
+    function renderBars(containerId, itemsMap) {
+      const container = document.getElementById(containerId);
+      const entries = Object.entries(itemsMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (!entries.length) {
+        container.innerHTML = '<div style="font-size:12px;color:#7a6d62;">Sem dados no período</div>';
+        return;
+      }
+      const max = entries[0][1] || 1;
+      container.innerHTML = entries.map(([label, count]) => `
+        <div class="bar-row">
+          <div class="bar-label" title="${esc(label)}">${esc(label)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((count / max) * 100)}%"></div></div>
+          <div class="bar-count">${count}</div>
+        </div>
+      `).join("");
+    }
+
+    function updateDashboard() {
+      const total = allLeads.length;
+      const forms = allLeads.filter(l => l.event_type === "form_submit").length;
+      const whats = allLeads.filter(l => l.event_type === "whatsapp_click").length;
+      const crmOk = allLeads.filter(l => l.crm_sync_status === "success" || l.stage === "Integrado CRM").length;
+      const crmLost = allLeads.filter(l => l.event_type === "form_submit" && l.crm_sync_status !== "success").length;
+      const sales = allLeads.filter(l => l.stage === "Venda Concluída").length;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiForms").textContent = forms;
+      document.getElementById("kpiWhats").textContent = whats;
+      document.getElementById("kpiCrm").textContent = crmOk;
+      document.getElementById("kpiLost").textContent = crmLost;
+      document.getElementById("kpiSales").textContent = sales;
+
+      const byChannel = {}, byStage = {}, byType = {}, byCamp = {}, byTerm = {};
+      allLeads.forEach(l => {
+        const ch = l.channel || "Direto";
+        const st = l.stage || "Capturado no Site";
+        const tp = l.event_type === "whatsapp_click" ? "Clique WhatsApp" : "Formulário Site";
+        const cp = l.utm_campaign || "(sem campanha)";
+        const tm = l.utm_term || "(sem termo)";
+
+        byChannel[ch] = (byChannel[ch] || 0) + 1;
+        byStage[st] = (byStage[st] || 0) + 1;
+        byType[tp] = (byType[tp] || 0) + 1;
+        byCamp[cp] = (byCamp[cp] || 0) + 1;
+        byTerm[tm] = (byTerm[tm] || 0) + 1;
+      });
+
+      renderBars("chartChannel", byChannel);
+      renderBars("chartStage", byStage);
+      renderBars("chartType", byType);
+      renderBars("chartCampaign", byCamp);
+      renderBars("chartTerm", byTerm);
+
+      const chSel = document.getElementById("channelFilter");
+      const stSel = document.getElementById("stageFilter");
+      chSel.innerHTML = '<option value="">Todo canal</option>' + Object.keys(byChannel).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      stSel.innerHTML = '<option value="">Toda etapa</option>' + Object.keys(byStage).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const ch = document.getElementById("channelFilter").value;
+      const st = document.getElementById("stageFilter").value;
+
+      const filtered = allLeads.filter(l => {
+        if (ch && (l.channel || "Direto") !== ch) return false;
+        if (st && (l.stage || "Capturado no Site") !== st) return false;
+        if (q) {
+          const hay = [l.lead_name, l.lead_phone, l.vehicle_interest, l.ref_code, l.utm_campaign, l.utm_term].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById("leadsList");
+      container.innerHTML = filtered.map(l => {
+        const dt = new Date(l.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const stageClass = l.stage === "Venda Concluída" || l.stage === "Integrado CRM" ? "badge-ok" : (l.crm_sync_status === "error" ? "badge-hot" : "badge-warn");
+        return `
+          <div class="lead-card">
+            <div class="lead-top">
+              <div>
+                <span class="lead-name">${esc(l.lead_name || (l.event_type === "whatsapp_click" ? "Lead WhatsApp " + (l.ref_code || "") : "Lead Formulário"))}</span>
+                <span class="lead-phone">${esc(l.lead_phone)}</span>
+              </div>
+              <div class="badges">
+                <span class="badge badge-channel">${esc(l.channel || "Direto")}</span>
+                <span class="badge ${stageClass}">${esc(l.stage || "Capturado no Site")}</span>
+              </div>
+            </div>
+            <div class="lead-meta">
+              Chegou ${dt} · ${esc(l.utm_campaign || "Sem campanha")} · ${esc(l.utm_term || "Sem palavra-chave")} ${l.gclid ? "· GCLID OK" : ""}
+            </div>
+            <div class="lead-detail">
+              ${l.vehicle_interest ? "Interesse/Veículo: <strong>" + esc(l.vehicle_interest) + "</strong> · " : ""}Página: ${esc(l.page_title || l.page_url || "-")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    if (sessionStorage.getItem(CHAVE_KEY)) loadLeads();
+  </script>
+</body>
+</html>
