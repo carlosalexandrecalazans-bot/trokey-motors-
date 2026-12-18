@@ -144,15 +144,23 @@
 
     if (href.indexOf("wa.me") !== -1 || href.indexOf("whatsapp.com") !== -1) {
       try {
-        var urlObj = new URL(href, window.location.origin);
-        var currentText = urlObj.searchParams.get("text") || "Olá! Vim pelo site da Trokey Motors.";
-        var existing = currentText.match(/\[(TK-[A-Z0-9]{4})\]/);
+        var existing = href.match(/(?:\[|%5B)(TK-[A-Z0-9]{4})(?:\]|%5D)/i);
         if (existing) {
-          refCode = existing[1];
+          refCode = existing[1].toUpperCase();
         } else {
           refCode = genRefCode();
-          urlObj.searchParams.set("text", currentText + " [" + refCode + "]");
-          link.setAttribute("href", urlObj.toString());
+          var tag = "%20%5B" + refCode + "%5D";
+          var hashAt = href.indexOf("#");
+          var base = hashAt === -1 ? href : href.slice(0, hashAt);
+          var hash = hashAt === -1 ? "" : href.slice(hashAt);
+          var m = base.match(/([?&])text=([^&]*)/);
+          if (m) {
+            var end = m.index + m[0].length;
+            base = base.slice(0, end) + tag + base.slice(end);
+          } else {
+            base = base + (base.indexOf("?") === -1 ? "?" : "&") + "text=" + encodeURIComponent("Olá! Vim pelo site da Trokey Motors.") + tag;
+          }
+          link.setAttribute("href", base + hash);
         }
       } catch (err) {}
     }
