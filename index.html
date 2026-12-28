@@ -103,6 +103,11 @@
     .badge-channel { background: var(--accent-light); color: #6e4e19; }
     .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
     .badge-hot { background: var(--hot-bg); color: var(--hot-text); }
+    .badge-form { background: #e3eefc; color: #1d4f91; }
+    .badge-wa { background: #dcf5e4; color: #11693a; }
+    .badge-muted { background: #eee9e0; color: #7a6f5c; }
+    .lead-card.t-form { border-left: 4px solid #3b7ddd; }
+    .lead-card.t-wa { border-left: 4px solid #25a05a; }
     .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
     .lead-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .lead-detail { font-size: 13px; color: #3d3128; }
@@ -159,6 +164,7 @@
 
     <div class="filter-bar">
       <input type="text" id="searchInput" placeholder="Buscar por nome, telefone, veículo ou código TK-..." oninput="renderList()" />
+      <select id="typeFilter" onchange="renderList()"><option value="">Todo tipo</option><option value="form_submit">📋 Formulário</option><option value="whatsapp_click">💬 Clique no WhatsApp</option></select>
       <select id="channelFilter" onchange="renderList()"><option value="">Todo canal</option></select>
       <select id="stageFilter" onchange="renderList()"><option value="">Toda etapa</option></select>
     </div>
@@ -220,7 +226,15 @@
       }
       document.getElementById("login").style.display = "none";
       document.getElementById("app").style.display = "block";
-      allLeads = json.leads;
+      const vistos = {};
+      allLeads = json.leads.filter(l => {
+        if (l.event_type === "form_submit" && !l.lead_name && !l.lead_phone) return false;
+        if (l.event_type === "whatsapp_click" && l.ref_code) {
+          if (vistos[l.ref_code]) return false;
+          vistos[l.ref_code] = true;
+        }
+        return true;
+      });
       document.getElementById("lastUpdate").textContent =
         "Atualizado " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       updateDashboard();
@@ -244,6 +258,12 @@
       `).join("");
     }
 
+    function stLabel(l) {
+      if (l.stage) return l.stage;
+      return l.event_type === "whatsapp_click" ? "Clique sem telefone" : "Capturado no Site";
+    }
+    function tipoLabel(l) { return l.event_type === "whatsapp_click" ? "💬 Clique no WhatsApp" : "📋 Formulário"; }
+
     function updateDashboard() {
       const total = allLeads.length;
       const forms = allLeads.filter(l => l.event_type === "form_submit").length;
@@ -262,7 +282,7 @@
       const byChannel = {}, byStage = {}, byType = {}, byCamp = {}, byTerm = {};
       allLeads.forEach(l => {
         const ch = l.channel || "Direto";
-        const st = l.stage || "Capturado no Site";
+        const st = stLabel(l);
         const tp = l.event_type === "whatsapp_click" ? "Clique WhatsApp" : "Formulário Site";
         const cp = l.utm_campaign || "(sem campanha)";
         const tm = l.utm_term || "(sem termo)";
@@ -292,10 +312,12 @@
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const ch = document.getElementById("channelFilter").value;
       const st = document.getElementById("stageFilter").value;
+      const tipo = document.getElementById("typeFilter").value;
 
       const filtered = allLeads.filter(l => {
         if (ch && (l.channel || "Direto") !== ch) return false;
-        if (st && (l.stage || "Capturado no Site") !== st) return false;
+        if (st && stLabel(l) !== st) return false;
+        if (tipo && l.event_type !== tipo) return false;
         if (q) {
           const hay = [l.lead_name, l.lead_phone, l.vehicle_interest, l.ref_code, l.utm_campaign, l.utm_term].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -308,15 +330,16 @@
         const dt = new Date(l.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
         const stageClass = l.stage === "Venda Concluída" || l.stage === "Integrado CRM" ? "badge-ok" : (l.crm_sync_status === "error" ? "badge-hot" : "badge-warn");
         return `
-          <div class="lead-card">
+          <div class="lead-card ${l.event_type === 'whatsapp_click' ? 't-wa' : 't-form'}">
             <div class="lead-top">
               <div>
                 <span class="lead-name">${esc(l.lead_name || (l.event_type === "whatsapp_click" ? "Lead WhatsApp " + (l.ref_code || "") : "Lead Formulário"))}</span>
                 <span class="lead-phone">${esc(l.lead_phone)}</span>
               </div>
               <div class="badges">
+                <span class="badge ${l.event_type === 'whatsapp_click' ? 'badge-wa' : 'badge-form'}">${tipoLabel(l)}</span>
                 <span class="badge badge-channel">${esc(l.channel || "Direto")}</span>
-                <span class="badge ${stageClass}">${esc(l.stage || "Capturado no Site")}</span>
+                <span class="badge ${l.stage ? stageClass : 'badge-muted'}">${esc(stLabel(l))}</span>
               </div>
             </div>
             <div class="lead-meta">
