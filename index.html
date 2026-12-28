@@ -259,8 +259,8 @@
     }
 
     function stLabel(l) {
-      if (l.stage) return l.stage;
-      return l.event_type === "whatsapp_click" ? "Clique sem telefone" : "Capturado no Site";
+      if (l.event_type === "whatsapp_click" && (!l.stage || l.stage === "Capturado no Site")) return "Clique sem telefone";
+      return l.stage || "Capturado no Site";
     }
     function tipoLabel(l) { return l.event_type === "whatsapp_click" ? "💬 Clique no WhatsApp" : "📋 Formulário"; }
 
@@ -339,7 +339,7 @@
               <div class="badges">
                 <span class="badge ${l.event_type === 'whatsapp_click' ? 'badge-wa' : 'badge-form'}">${tipoLabel(l)}</span>
                 <span class="badge badge-channel">${esc(l.channel || "Direto")}</span>
-                <span class="badge ${l.stage ? stageClass : 'badge-muted'}">${esc(stLabel(l))}</span>
+                <span class="badge ${(l.stage && l.stage !== 'Capturado no Site') ? stageClass : 'badge-muted'}">${esc(stLabel(l))}</span>
               </div>
             </div>
             <div class="lead-meta">
